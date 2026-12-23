@@ -89,7 +89,7 @@ clipboard-paste-protection = false
 
 # Quick Actions (inspired by linkarzu's config)
 # Quick config reload
-keybind = super+comma=reload_config
+keybind = super+shift+comma=reload_config
 
 # =============================================================================
 # Performance & Behavior
@@ -105,6 +105,8 @@ background-blur-radius = 45
 # Shell integration
 shell-integration = detect
 shell-integration-features = cursor,sudo,title
+
+term = xterm-256color
 
 # =============================================================================
 # Additional Settings
