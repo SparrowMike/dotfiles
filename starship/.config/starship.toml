@@ -1,83 +1,137 @@
-# Minimal Starship Configuration
-# Place this file at ~/.config/starship.toml (Linux/macOS) or %USERPROFILE%\.config\starship.toml (Windows)
+# Starship prompt (switched from powerlevel10k on 2026-12-23).
+#
+# One line on purpose: multi-line prompts and right-side prompts pad lines to the full
+# terminal width, and every terminal except kitty then stacks copies of the prompt on resize.
+# So: no `\n` in `format`, no `$fill`, no `right_format`.
+#
+# Shows what matters most days: where am I (folder, and host when SSH'd into a box),
+# which branch (Jira key), is it dirty, did the last command fail or take long.
+# Colors: Kanagawa, to match Ghostty, kitty, Herdr and nvim.
 
-# Disable the blank line at the start of the prompt
-add_newline = false
+add_newline = true
+# Slowest measured (2026-12-23): ~0.5 s for the first `git status` in kwweb-react (16k files)
+# while fsmonitor warms up, ~25 ms after that. 1000 ms leaves 2x headroom.
+command_timeout = 1000
+palette = "kanagawa"
 
-# Increase command timeout to prevent Git timeouts
-command_timeout = 2000
-
-# Clean, minimal format - only show what's essential
+# Same look as the old p10k "rainbow" prompt (👽 instead of the Apple icon), squeezed onto one line: one dark bar that starts
+# with U+E0B2, splits segments with a thin slash (U+E0BD) and fades out with ▓▒░. What p10k had
+# on the right (exit code, duration, jobs) sits at the end of the bar instead of `right_format`.
+# Every module after the OS icon opens with its own slash, so hidden modules leave no gaps.
 format = """
+[](fg:bar)\
+[ 👽 ](fg:text bg:bar)\
+$hostname\
 $directory\
 $git_branch\
+$git_state\
 $git_status\
-$nodejs\
-$python\
-$aws\
-$gcloud\
+$status\
+$cmd_duration\
+$jobs\
+[▓▒░](fg:bar) \
 $character"""
+
+[palettes.kanagawa]
+bar = "#363646"
+sep = "#727169"
+text = "#DCD7BA"
+blue = "#7E9CD8"
+cyan = "#7FB4CA"
+violet = "#938AA9"
+green = "#98BB6C"
+yellow = "#E6C384"
+orange = "#FFA066"
+red = "#E46876"
+gray = "#A6A69C"
+
+# Only when SSH'd somewhere (a bro box), so you never type into the wrong machine.
+[hostname]
+ssh_only = true
+ssh_symbol = "󰣀 "
+style = "bold fg:orange bg:bar"
+format = "[](fg:sep bg:bar)[ $ssh_symbol$hostname ]($style)"
+
+# Close to p10k's truncate_to_unique: the last 3 folders stay whole, older parents shrink to one letter.
+[directory]
+style = "fg:blue bg:bar"
+repo_root_style = "bold fg:cyan bg:bar"
+before_repo_root_style = "fg:violet bg:bar"
+read_only_style = "fg:red bg:bar"
+truncation_length = 3
+truncate_to_repo = false
+fish_style_pwd_dir_length = 1
+truncation_symbol = ""
+read_only = " 󰌾"
+format = "[](fg:sep bg:bar)[ $path]($style)[$read_only]($read_only_style)[ ](bg:bar)"
+repo_root_format = "[](fg:sep bg:bar)[ $before_root_path]($before_repo_root_style)[$repo_root]($repo_root_style)[$path]($style)[$read_only]($read_only_style)[ ](bg:bar)"
+
+[git_branch]
+symbol = " "
+style = "fg:green bg:bar"
+truncation_length = 40
+format = "[](fg:sep bg:bar)[ $symbol$branch ]($style)"
+
+# Rebase / merge / cherry-pick in progress.
+[git_state]
+style = "bold fg:yellow bg:bar"
+format = "[$state( $progress_current/$progress_total) ]($style)"
+
+# Colors per counter, as in p10k's git formatter: yellow for changes, blue for untracked,
+# red for conflicts, green for ahead/behind.
+[git_status]
+style = "bg:bar"
+format = "([$ahead_behind$all_status]($style))"
+ahead = "[⇡$count ](fg:green bg:bar)"
+behind = "[⇣$count ](fg:green bg:bar)"
+diverged = "[⇣$behind_count⇡$ahead_count ](fg:green bg:bar)"
+conflicted = "[~$count ](fg:red bg:bar)"
+staged = "[+$count ](fg:yellow bg:bar)"
+modified = "[!$count ](fg:yellow bg:bar)"
+renamed = "[»$count ](fg:yellow bg:bar)"
+deleted = "[✘$count ](fg:yellow bg:bar)"
+untracked = "[?$count ](fg:cyan bg:bar)"
+stashed = "[*$count ](fg:green bg:bar)"
+
+[status]
+disabled = false
+style = "fg:red bg:bar"
+symbol = "✘"
+format = "[](fg:sep bg:bar)[ $symbol$status ]($style)"
+
+[cmd_duration]
+min_time = 3_000
+style = "fg:gray bg:bar"
+format = "[](fg:sep bg:bar)[ $duration  ]($style)"
+
+[jobs]
+symbol = ""
+style = "fg:cyan bg:bar"
+number_threshold = 1
+format = "[](fg:sep bg:bar)[ $number $symbol ]($style)"
 
 [character]
 success_symbol = "[❯](bold green)"
 error_symbol = "[❯](bold red)"
+vimcmd_symbol = "[❮](bold green)"
 
-[directory]
-style = "bold blue"
-truncation_length = 2
-truncate_to_repo = true
-repo_root_style = "bold cyan"
-
-[git_branch]
-symbol = ""
-style = "purple"
-format = "[$symbol$branch]($style) "
-
-[git_status]
-style = "red"
-format = "[$all_status$ahead_behind]($style)"
-
-[nodejs]
-symbol = ""
-style = "green"
-format = "[$symbol$version]($style) "
-
-[python]
-symbol = ""
-style = "yellow" 
-format = "[$symbol$version]($style) "
-
+# Noise for this setup: AWS_PROFILE is always set (Claude via Bedrock), language versions
+# rarely matter day to day, and time/CPU/RAM live in the menu bar (Stats).
 [aws]
-symbol = "☁️"
-style = "bold orange"
-format = "[$symbol]($style) "
-
+disabled = true
 [gcloud]
-symbol = "☁️"
-style = "bold blue"
-format = "[$symbol]($style) "
-
-# Disable modules we don't need for a cleaner look
-[username]
 disabled = true
-
-[hostname]
+[nodejs]
 disabled = true
-
-[time]
+[python]
 disabled = true
-
-[battery]
-disabled = true
-
-[rust]
-disabled = true
-
 [golang]
 disabled = true
-
-[java]
+[package]
 disabled = true
-
-[docker_context]
+[username]
+disabled = true
+[time]
+disabled = true
+[battery]
 disabled = true

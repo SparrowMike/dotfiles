@@ -4,7 +4,9 @@
 # =============================================================================
 # CONFIGURATION FLAGS
 # =============================================================================
-USE_STARSHIP=false
+# zmodload zsh/zprof
+
+USE_STARSHIP=true  # one-line Starship prompt; see starship/.config/starship.toml (p10k kept as fallback)
 
 # =============================================================================
 # THEME SETUP
@@ -75,13 +77,17 @@ fi
 # =============================================================================
 export LANG=en_US.UTF-8
 
+# export PATH="/opt/homebrew/opt/curl/bin:$PATH"
+
 # History configuration
 HISTFILE=~/.zsh_history
 HISTSIZE=10000
 SAVEHIST=10000
 setopt SHARE_HISTORY
-setopt HIST_IGNORE_DUPS
+setopt HIST_IGNORE_ALL_DUPS
 setopt HIST_IGNORE_SPACE
+setopt HIST_FIND_NO_DUPS
+setopt HIST_EXPIRE_DUPS_FIRST
 
 PROMPT_BENCHMARK=false
 
@@ -149,10 +155,11 @@ alias ta='tmux attach'
 
 # NPM aliases
 alias n='npx git-cz'
-alias s='npm run start'
-alias d='npm run dev'
-alias b='npm run build'
-alias p='npm run prettier'
+alias s='pnpm run start'
+alias mock='pnpm start:mock'
+alias d='pnpm run dev'
+alias b='pnpm run build'
+alias p='pnpm run prettier'
 
 # Project aliases
 alias chordie='cd ~/Documents/chordie && code . && npm run dev'
@@ -181,6 +188,28 @@ git_cleanup() {
     git maintenance run --task=gc
     
     echo "✅ Git maintenance complete!"
+}
+
+gitc() {
+    if [ $# -eq 0 ]; then
+        echo "Usage: gc 'message' [nv|--no-verify]"
+        return 1
+    fi
+    
+    local branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
+    if [ $? -ne 0 ]; then
+        echo "Error: Not in a git repository"
+        return 1
+    fi
+    
+    local message="[$branch] $1"
+    local no_verify=""
+    
+    if [ "$2" = "nv" ] || [ "$2" = "--no-verify" ]; then
+        no_verify="--no-verify"
+    fi
+    
+    git commit -m "$message" $no_verify
 }
 
 # Java version switching
@@ -214,13 +243,14 @@ if [[ "$USE_STARSHIP" != true && -f ~/.p10k.zsh ]]; then
 fi
 
 # Load FZF
-[[ -f ~/.fzf.zsh ]] && source ~/.fzf.zsh
+source <(fzf --zsh)
 
 # Interactive shell setup
 if [[ -o interactive ]]; then
     # Load private environment variables
     [[ -f ~/.env.local ]] && source ~/.env.local
-    
+    [[ -f ~/.env.sftp ]] && source ~/.env.sftp
+
     # Optional startup visuals (uncomment if desired)
     # neofetch | lolcat
     # figlet -f isometric1 -c 'ETC' | lolcat
@@ -230,4 +260,44 @@ fi
 # Uncomment to enable vi mode
 # set -o vi
 
-alias claude="/Users/mike/.claude/local/claude"
+# if [[ "$PROMPT_BENCHMARK" == true ]]; then
+#     echo "=== ZSH STARTUP PROFILE ==="
+#     zprof
+# fi
+
+# export PATH="/opt/homebrew/opt/coreutils/libexec/gnubin:$PATH"
+
+
+
+fpath=(~/.zsh/completions $fpath)  # bro
+
+# Claude Code with a pinned model (keys resolve via modelOverrides from bro dev bedrock-setup)
+alias ccs='claude --model claude-sonnet-5-5'
+alias cco='claude --model claude-opus-5-5'
+
+# >>> herdr-revive >>>
+# Resume the coding agent a herdr terminal lost to a restart or reboot.
+# REVIVE_DEBUG=1 says why it did or didn't.
+if [ -n "$HC_TERMINAL_ID" ] && [ -f /Users/michal.wroblewski/.config/herdr-app/mods/revive/revive.mjs ] && command -v node >/dev/null 2>&1; then
+  __revive_j="$("${REVIVE_HC:-hc}" get "$HC_TERMINAL_ID" --json 2>/dev/null)"
+  case "$__revive_j" in *'"revive.session"'*) __revive_has=1 ;; *) __revive_has= ;; esac
+  if [ -z "$__revive_has" ]; then
+    if [ -n "$REVIVE_DEBUG" ]; then echo "revive: nothing remembered on $HC_TERMINAL_ID" >&2; fi
+  elif [ "$REVIVE_SHELL" = "$PPID" ]; then
+    if [ -n "$REVIVE_DEBUG" ]; then echo "revive: a shell started inside the terminal's own shell" >&2; fi
+  else
+    if [ -n "$REVIVE_DEBUG" ]; then __revive="$(node /Users/michal.wroblewski/.config/herdr-app/mods/revive/revive.mjs check --shell $$)"
+    else __revive="$(node /Users/michal.wroblewski/.config/herdr-app/mods/revive/revive.mjs check --shell $$ 2>/dev/null)"; fi
+    if [ -z "$__revive" ]; then unset __revive
+    elif [ -n "$ZSH_VERSION" ]; then
+      __revive_run() { add-zsh-hook -d precmd __revive_run; eval "$__revive"; unset __revive; unfunction __revive_run; }
+      autoload -Uz add-zsh-hook && add-zsh-hook precmd __revive_run
+    elif [ -n "$BASH_VERSION" ]; then
+      __revive_run() { PROMPT_COMMAND="${PROMPT_COMMAND#__revive_run;}"; eval "$__revive"; unset __revive; unset -f __revive_run; }
+      PROMPT_COMMAND="__revive_run;${PROMPT_COMMAND}"
+    else eval "$__revive"; unset __revive; fi
+  fi
+  unset __revive_j __revive_has
+  REVIVE_SHELL=$$; export REVIVE_SHELL
+fi
+# <<< herdr-revive <<<
