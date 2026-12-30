@@ -78,40 +78,50 @@
 -- 	},
 -- }
 
+-- norg is not listed: neorg ships its parser via luarocks (tree-sitter-norg)
+local parsers = {
+	"lua",
+	"typescript",
+	"javascript",
+	"tsx",
+	"html",
+	"css",
+	"markdown",
+	"markdown_inline",
+	"python",
+}
+
 return {
 	{
+		-- `main` is the maintained branch; `master` is frozen and breaks on Neovim 0.12+
+		-- (markdown injections error with "attempt to call method 'range'").
+		-- It doesn't support lazy-loading: it only provides parsers and queries, and
+		-- highlighting is started per buffer by the FileType autocmd below.
 		"nvim-treesitter/nvim-treesitter",
+		branch = "main",
 		build = ":TSUpdate",
-        branch = "master",
-		event = { "BufReadPost", "BufNewFile" },
-		cmd = {
-			"TSUpdate", "TSUpdateSync", "TSInstall", "TSInstallSync", "TSInstallInfo", "TSInstallFromGrammar",
-			"TSUninstall", "TSModuleInfo", "TSConfigInfo", "TSEditQuery", "TSEditQueryUserAfter",
-			"TSEnable", "TSDisable", "TSToggle", "TSBufEnable", "TSBufDisable", "TSBufToggle",
-		},
+		lazy = false,
 		config = function()
+			-- Async; skips parsers that are already installed
+			require("nvim-treesitter").install(parsers)
 
-			require("nvim-treesitter.configs").setup({
-				ensure_installed = {
-					"lua",
-					"typescript",
-					"javascript",
-					"tsx",
-					"html",
-					"css",
-					"norg",
-					"markdown",
-					"markdown_inline",
-				},
-				auto_install = false,
-				sync_install = false,
-				highlight = {
-					enable = true,
-					additional_vim_regex_highlighting = false,
-				},
-				indent = {
-					enable = true,
-				},
+			vim.api.nvim_create_autocmd("FileType", {
+				group = vim.api.nvim_create_augroup("UserTreesitter", { clear = true }),
+				callback = function(args)
+					-- Match on the parser, not the filetype (typescriptreact -> tsx), and only
+					-- where one is installed, like master's highlight/indent `enable = true`
+					local lang = vim.treesitter.language.get_lang(args.match)
+					if not lang or not vim.treesitter.language.add(lang) then
+						return
+					end
+					if not pcall(vim.treesitter.start, args.buf, lang) then
+						return
+					end
+					-- Checking for the query file avoids compiling it just to test existence
+					if #vim.treesitter.query.get_files(lang, "indents") > 0 then
+						vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+					end
+				end,
 			})
 		end,
 	},

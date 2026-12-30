@@ -1,8 +1,6 @@
 return {
 	{
 		"lewis6991/gitsigns.nvim",
-		-- Last commit supporting Neovim 0.11 (18afa45 dropped it). Remove when upgrading to 0.12+.
-		commit = "01c2e4effe12f8a8ee3c3398de31ae23a05b4033",
 		event = { "BufReadPre", "BufNewFile" },
 		opts = {
 			signs = {

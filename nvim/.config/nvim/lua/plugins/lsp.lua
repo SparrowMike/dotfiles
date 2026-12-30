@@ -41,8 +41,38 @@ return {
 	},
 	{
 		"neovim/nvim-lspconfig",
-		cmd = { "LspInfo", "LspStart" },
 		event = { "BufReadPre", "BufNewFile" },
+		init = function()
+			-- On Nvim 0.12+ lspconfig skips its :Lsp* commands in favor of the built-in :lsp.
+			-- Keep the old names as aliases so muscle memory keeps working.
+			if vim.fn.exists(":lsp") ~= 2 then
+				return
+			end
+			local function alias(name, rhs, desc, nargs)
+				if vim.fn.exists(":" .. name) ~= 2 then
+					vim.api.nvim_create_user_command(name, rhs, { desc = desc, nargs = nargs })
+				end
+			end
+			alias("LspInfo", "checkhealth vim.lsp", "Alias for :checkhealth vim.lsp")
+			alias("LspLog", function()
+				vim.cmd.tabnew(vim.lsp.log.get_filename())
+			end, "Open the LSP log")
+			alias("LspRestart", function(opts)
+				vim.cmd("lsp restart " .. opts.args)
+			end, "Alias for :lsp restart", "?")
+			alias("LspStop", function(opts)
+				vim.cmd("lsp stop " .. opts.args)
+			end, "Alias for :lsp stop", "?")
+			alias("LspStart", function(opts)
+				vim.cmd("lsp enable " .. opts.args)
+			end, "Alias for :lsp enable", "?")
+
+			-- Built-in LSP color highlighting (on by default since 0.12) replaces tailwind-tools'
+			-- previews; foreground matches the style used before
+			if vim.lsp.document_color then
+				vim.lsp.document_color.enable(true, nil, { style = "foreground" })
+			end
+		end,
 		dependencies = { "hrsh7th/cmp-nvim-lsp" },
 		config = function()
 			vim.diagnostic.config({

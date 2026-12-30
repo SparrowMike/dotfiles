@@ -41,7 +41,13 @@ return {
 		dependencies = {
 			"JoosepAlviste/nvim-ts-context-commentstring",
 		},
+		init = function()
+			-- Skip its legacy nvim-treesitter.configs module (removed on nvim-treesitter main)
+			vim.g.skip_ts_context_commentstring_module = true
+		end,
 		config = function()
+			-- Comment.nvim's pre_hook computes commentstring, so no autocmd needed
+			require("ts_context_commentstring").setup({ enable_autocmd = false })
 			require("Comment").setup({
 				pre_hook = require("ts_context_commentstring.integrations.comment_nvim").create_pre_hook(),
 			})
