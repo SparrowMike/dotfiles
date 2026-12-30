@@ -86,12 +86,59 @@ return {
                         return
                     end
 
+                    -- Only act on the untouched startup buffer. argc() is 0 for `cmd | nvim`,
+                    -- `nvim -q errors.txt`, `nvim -t tag` and `nvim +cmd`, which may already
+                    -- have filled or replaced it (or opened a float); leave those alone.
+                    if
+                        vim.bo.modified
+                        or vim.api.nvim_buf_line_count(0) > 1
+                        or vim.api.nvim_buf_get_name(0) ~= ""
+                        or vim.bo.buftype ~= ""
+                        or vim.api.nvim_win_get_config(0).relative ~= ""
+                    then
+                        return
+                    end
+
                     -- Check if session exists before loading
                     local session_file = persistence.current()
                     if session_file and vim.fn.filereadable(session_file) == 1 then
                         local ok, err = pcall(persistence.load)
                         if not ok then
                             vim.notify("Failed to load session: " .. tostring(err), vim.log.levels.WARN)
+                        end
+                        return
+                    end
+
+                    -- No session (e.g. new git branch): resume the last file edited in this
+                    -- project (git root, else cwd), so the dashboard only shows when there is
+                    -- nothing to resume. Opening a file here makes snacks skip the dashboard.
+                    local root = vim.fs.root(cwd, ".git")
+                    if not root or root == home or root == "/" then
+                        root = cwd
+                    end
+                    -- Compare resolved paths: oldfiles keeps the path a file was opened with
+                    -- (e.g. via the ~/.config/nvim symlink), while getcwd() is physical
+                    local prefix = (vim.uv.fs_realpath(root) or root) .. "/"
+                    for _, entry in ipairs(vim.v.oldfiles) do
+                        local file = vim.uv.fs_realpath(entry)
+                        if
+                            file
+                            and vim.startswith(file, prefix)
+                            and not file:find("/.git/", 1, true)
+                            and vim.fn.filereadable(file) == 1
+                        then
+                            local ok, err = pcall(vim.cmd.edit, vim.fn.fnameescape(file))
+                            if not ok then
+                                vim.notify("Failed to open recent file: " .. tostring(err), vim.log.levels.WARN)
+                            elseif vim.bo.filetype == "" then
+                                -- :setf is a no-op inside VimEnter (did_filetype() is already set),
+                                -- so the normal detection leaves ft empty; set it explicitly
+                                local ft = vim.filetype.match({ buf = 0 })
+                                if ft then
+                                    vim.bo.filetype = ft
+                                end
+                            end
+                            return
                         end
                     end
                 end,
