@@ -77,10 +77,14 @@ return {
 
 	{
 		"rebelot/kanagawa.nvim",
+		-- Rebuild the compile = true cache whenever the plugin is installed or updated
+		build = ":KanagawaCompile",
 		lazy = false,
 		priority = 1000,
 		config = function()
 			require("kanagawa").setup({
+				-- Caches highlights to disk; run :KanagawaCompile after changing overrides below
+				compile = true,
 				-- dimInactive = true, -- dim inactive windows
 				colors = {
 					theme = {

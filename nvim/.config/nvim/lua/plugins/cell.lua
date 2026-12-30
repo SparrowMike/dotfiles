@@ -1,8 +1,9 @@
 return {
 	"eandrju/cellular-automaton.nvim",
-	config = function()
-		vim.keymap.set("n", "<leader>jjj", ":CellularAutomaton make_it_rain<CR>", { noremap = true, silent = true })
-		vim.keymap.set("n", "<leader>jjk", ":CellularAutomaton scramble<CR>", { noremap = true, silent = true })
-		vim.keymap.set("n", "<leader>jjl", ":CellularAutomaton game_of_life<CR>", { noremap = true, silent = true })
-	end,
+	cmd = "CellularAutomaton",
+	keys = {
+		{ "<leader>jjj", "<cmd>CellularAutomaton make_it_rain<CR>", desc = "Make it rain" },
+		{ "<leader>jjk", "<cmd>CellularAutomaton scramble<CR>", desc = "Scramble" },
+		{ "<leader>jjl", "<cmd>CellularAutomaton game_of_life<CR>", desc = "Game of life" },
+	},
 }

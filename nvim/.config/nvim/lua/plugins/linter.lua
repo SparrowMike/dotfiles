@@ -165,11 +165,26 @@ return {
 	{
 		"luckasRanarison/tailwind-tools.nvim",
 		name = "tailwind-tools",
-		event = "BufReadPre",
-		ft = { "html", "css", "scss", "less", "javascript", "javascriptreact", "typescript", "typescriptreact" },
+		ft = {
+			"html", "css", "scss", "less", "javascript", "javascriptreact", "typescript", "typescriptreact",
+			"vue", "svelte", "astro", "mdx", "php", "htmldjango", "heex",
+		},
 		build = ":UpdateRemotePlugins",
 		dependencies = { "nvim-treesitter/nvim-treesitter" },
 		config = function()
+			-- Upstream bug: its LspAttach handler re-attaches on *every* server's attach once a
+			-- tailwindcss client exists, stacking duplicate color autocmds (and requests) per buffer.
+			-- Must be patched before setup(), which captures this function as the callback.
+			local tw_lsp = require("tailwind-tools.lsp")
+			if type(tw_lsp.on_attach) == "function" then
+				tw_lsp.on_attach_cb = function(args)
+					local client = vim.lsp.get_client_by_id(args.data.client_id)
+					if client and client.name == "tailwindcss" then
+						tw_lsp.on_attach(client, args.buf)
+					end
+				end
+			end
+
 			require("tailwind-tools").setup({
 				-- DO NOT use the heavy LSP server
 				server = {

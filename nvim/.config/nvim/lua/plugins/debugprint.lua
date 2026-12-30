@@ -7,6 +7,7 @@ local js_like = {
 
 return {
 	"andrewferrier/debugprint.nvim",
+	event = "VeryLazy",
 	opts = {
 		filetypes = {
 			["javascript"] = js_like,

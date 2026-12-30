@@ -1,14 +1,28 @@
 return {
 	{
 		"williamboman/mason.nvim",
-		cmd = "Mason",
+		cmd = { "Mason", "MasonInstall", "MasonUpdate", "MasonUninstall", "MasonUninstallAll", "MasonLog" },
 		opts = {},
+		config = function(_, opts)
+			require("mason").setup(opts)
+			-- Installs anything missing from ensure_installed whenever Mason is opened
+			require("lazy").load({ plugins = { "mason-lspconfig.nvim" } })
+		end,
 	},
 	{
+		-- Loads only with Mason (see above) or :LspInstall. On BufReadPre it cost ~70ms per
+		-- file open just to read the package registry; servers are found via the mason/bin
+		-- PATH entry in options.lua instead.
+		-- Trade-off: ensure_installed no longer runs on file open. On a new machine, or after
+		-- adding a server below, run :Mason once to install what's missing.
+		-- Each cmd must be listed by one plugin only: lazy.nvim deletes a shared cmd stub after
+		-- the second plugin loads, which removed the real :Mason command.
 		"williamboman/mason-lspconfig.nvim",
 		dependencies = { "williamboman/mason.nvim" },
-		event = { "BufReadPre", "BufNewFile" },
+		cmd = { "LspInstall", "LspUninstall" },
 		opts = {
+			-- Servers are enabled explicitly with vim.lsp.enable below
+			automatic_enable = false,
 			ensure_installed = {
 				"lua_ls",
 				"ts_ls",
@@ -27,7 +41,7 @@ return {
 	},
 	{
 		"neovim/nvim-lspconfig",
-		cmd = { "LspInfo", "LspInstall", "LspStart" },
+		cmd = { "LspInfo", "LspStart" },
 		event = { "BufReadPre", "BufNewFile" },
 		dependencies = { "hrsh7th/cmp-nvim-lsp" },
 		config = function()
@@ -69,8 +83,9 @@ return {
 				end
 			end
 
-			local hl_group = vim.api.nvim_create_augroup("LSPDocumentHighlight", { clear = true })
-
+			-- Reference highlighting under the cursor is done by snacks.words (snacks.lua).
+			-- A second CursorHold/CursorMoved pair here doubled the LSP requests and cleared
+			-- snacks' highlights on every cursor move.
 			vim.api.nvim_create_autocmd("LspAttach", {
 				group = vim.api.nvim_create_augroup("UserLspAttach", { clear = true }),
 				callback = function(args)
@@ -78,19 +93,6 @@ return {
 					local client = vim.lsp.get_client_by_id(args.data.client_id)
 					if not client then
 						return
-					end
-
-					if client:supports_method("textDocument/documentHighlight") then
-						vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
-							group = hl_group,
-							buffer = bufnr,
-							callback = vim.lsp.buf.document_highlight,
-						})
-						vim.api.nvim_create_autocmd("CursorMoved", {
-							group = hl_group,
-							buffer = bufnr,
-							callback = vim.lsp.buf.clear_references,
-						})
 					end
 
 					if client:supports_method("textDocument/inlayHint") then
@@ -241,6 +243,8 @@ return {
 				"emmet_ls",
 				"pyright",
 				"ruff",
+				-- Was auto-started by mason-lspconfig before; kept explicit so behavior doesn't change
+				"tailwindcss",
 			})
 		end,
 	},

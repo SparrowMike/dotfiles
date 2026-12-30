@@ -83,6 +83,12 @@ return {
 		"nvim-treesitter/nvim-treesitter",
 		build = ":TSUpdate",
         branch = "master",
+		event = { "BufReadPost", "BufNewFile" },
+		cmd = {
+			"TSUpdate", "TSUpdateSync", "TSInstall", "TSInstallSync", "TSInstallInfo", "TSInstallFromGrammar",
+			"TSUninstall", "TSModuleInfo", "TSConfigInfo", "TSEditQuery", "TSEditQueryUserAfter",
+			"TSEnable", "TSDisable", "TSToggle", "TSBufEnable", "TSBufDisable", "TSBufToggle",
+		},
 		config = function()
 
 			require("nvim-treesitter.configs").setup({
@@ -112,7 +118,8 @@ return {
 
 	{
 		"nvim-treesitter/nvim-treesitter-context",
-		event = "BufReadPre",
+		-- Only visible after scrolling, so keep it off the first-draw path
+		event = "VeryLazy",
 		config = function()
 			require("treesitter-context").setup({
 				enable = true,
