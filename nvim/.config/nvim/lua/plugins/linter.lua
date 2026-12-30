@@ -57,9 +57,14 @@ return {
 						-- Ensure we're using --fix
 						args = { "--fix-to-stdout", "--stdin", "--stdin-filename", "$FILENAME" },
 					},
-					-- Ruff: minimal config (auto-detects project settings)
-					ruff_format = {},
-					ruff_organize_imports = {},
+					-- Ruff: prefer the project's own ruff (projects pin different versions, and
+					-- formatter output changes between them); Mason's ruff is the fallback
+					ruff_format = {
+						command = require("conform.util").find_executable({ ".venv/bin/ruff", "venv/bin/ruff" }, "ruff"),
+					},
+					ruff_organize_imports = {
+						command = require("conform.util").find_executable({ ".venv/bin/ruff", "venv/bin/ruff" }, "ruff"),
+					},
 				},
 
 				-- Show errors when formatting fails

@@ -89,6 +89,9 @@ local parsers = {
 	"markdown",
 	"markdown_inline",
 	"python",
+	"json",
+	"bash",
+	"yaml",
 }
 
 return {
